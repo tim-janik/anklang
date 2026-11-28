@@ -21,6 +21,7 @@ ASE_TEST_LIST := \
   crawler_tests \
   delay_promise_test \
   event_list_tests \
+  from_xml_remove_track_after_clip_undo \
   is_compressed_tests \
   jsonapi_tests \
   levenshtein_tests \
