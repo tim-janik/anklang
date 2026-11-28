@@ -95,9 +95,8 @@ export async function test_pianoroll_note_units (): Promise<boolean>
   const note_count = () => clip.all_notes.length;
   const roll = { clip, stepping: [0.25] };
   const controller = new PianoCtrl.PianoCtrl (roll);
-  for (const step of [0.25, 2]) {
-    roll.stepping = [step];
-    const grid = Math.min (step, 1);
+  for (const grid of [0.25, 2]) {
+    roll.stepping = [grid];
     if (controller.quantization() !== grid || controller.quantize (grid * 1.75) !== grid * 2 ||
         controller.quantize (grid * 1.75, false) !== grid)
       throw new Error ('piano grid rounding or truncation changed');
@@ -359,6 +358,148 @@ export async function test_pianoroll_note_colors (): Promise<boolean>
     dispose();
     CanvasRenderingContext2D.prototype.fillRect = fill_rect;
     container.remove();
+    Shell.piano_current (...piano_current);
+  }
+  return true;
+}
+
+export async function test_pianoroll_grid (): Promise<boolean>
+{
+  const near = (a: number, b: number) => Math.abs (a - b) < 1e-9;
+  // numerator, denominator, beat pixels, tuplet, length, snap beats, line beats
+  for (const [n, d, pixels, tuplet, length, snap, line] of [
+    [4, 4, 320, 2, 0, 1 / 16, 1 / 16], [4, 4, 100, 2, 0, 1 / 4, 1 / 4], [4, 4, 20, 2, 0, 1, 1], [3, 8, 10, 2, 0, 1, 3],
+    [4, 4, 320, 3, 0, 1 / 6, 1 / 6], [4, 4, 10, 3, 0, 2 / 3, 4], [4, 4, 320, 5, 0, 1 / 5, 1 / 5],
+    [3, 4, 320, 2, 1 / 8, 1 / 2, 1 / 2], [3, 4, 10, 2, 1 / 8, 1 / 2, 2], [6, 8, 320, 2, 1 / 8, 1, 1],
+    [4, 4, 320, 3, 1 / 8, 1 / 3, 1 / 3], [4, 4, 320, 5, 1 / 16, 1 / 5, 1 / 5], [7, 8, 320, 7, 1 / 4, 8 / 7, 8 / 7],
+    [4, 4, 320, 2, 2, 8, 8], [4, 4, 320, 2, 1 / 128, 1 / 32, 1 / 16],
+  ]) {
+    const steps = PianoCtrl.grid_steps ([n, d], pixels, 17, tuplet, length);
+    if (!near (steps[0], snap) || !near (steps[1], line))
+      throw new Error (`wrong grid for ${n}/${d}, ${pixels}px, tuplet=${tuplet}, length=${length}: ${steps}`);
+  }
+
+  const note = { id: 1, note_number: 60, start_beat: 0.4, length_beats: 0.3 };
+  const clip = {
+    all_notes: [note], $props: { $promise: Promise.resolve() },
+    async change_batch (batch) {
+      clip.all_notes = batch.map (n => ({ ...n }));
+      return clip.all_notes;
+    },
+  };
+  const roll = { clip, stepping: PianoCtrl.grid_steps ([4, 4], 320, 17, 3, 1 / 8) };
+  const controller = new PianoCtrl.PianoCtrl (roll);
+  const press = (keyCode, ctrlKey = false, shiftKey = false) => controller.keydown ({
+    keyCode, ctrlKey, shiftKey, altKey: false, preventDefault() {}, stopPropagation() {},
+  });
+  await press (65, true);
+  await press (81);
+  await press (81, false, true);
+  await press (39);
+  const moved = clip.all_notes[0];
+  if (!near (moved.start_beat, 2 / 3) || !near (moved.length_beats, 1 / 3))
+    throw new Error (`triplet quantization failed: ${moved.start_beat}, ${moved.length_beats}`);
+  roll.stepping = PianoCtrl.grid_steps ([4, 4], 320, 17, 3, 1 / 4);
+  let six_steps = 0;
+  for (let i = 0; i < 6; i++)
+    six_steps += 2 / 3;
+  clip.all_notes = [{ ...note, start_beat: six_steps, length_beats: 0.25 }];
+  await press (81, false, true);
+  await press (37, true);
+  if (!near (clip.all_notes[0].length_beats, 2 / 3))
+    throw new Error (`triplet duration lost to rounding: ${clip.all_notes[0].length_beats}`);
+  roll.stepping = PianoCtrl.grid_steps ([4, 4], 320, 17, 2, 1 / 128);
+  const canvas = document.createElement ('canvas');
+  Object.assign (roll, {
+    pianotool: 'P', notes_canvas: canvas,
+    layout: { DPR: 1, beatscale: 320, beat_from_x: x => x / 320, midinote_from_y: () => note.note_number,
+              xscroll: () => 0, yscroll: () => 0 },
+  });
+  clip.all_notes = [{ ...note, start_beat: 0, length_beats: 0.25 }];
+  const at = (beat: number) => ({
+    target: canvas, offsetX: beat * 320, offsetY: 0, ctrlKey: false, shiftKey: false,
+    preventDefault() {}, stopPropagation() {}, stopImmediatePropagation() {},
+  });
+  const drag = PianoCtrl.notes_canvas_tool_from_hover (roll, at (0.24)).drag_start (roll);
+  drag.drag_event (at (0.24), START);
+  drag.drag_event (at (1 / 32), MOVE);
+  await press (65, true);
+  drag.drag_event (at (1 / 32), STOP);
+  if (!near (clip.all_notes[0].length_beats, 1 / 32))
+    throw new Error (`resize to one 1/128 step failed: ${clip.all_notes[0].length_beats}`);
+
+  const project = Shell.project;
+  const piano_current = Shell.piano_current();
+  Shell.project = { numerator: 3, denominator: 8 };
+  const container = document.createElement ('div');
+  document.body.appendChild (container);
+  const lines = { '-time_canvas': new Map<number, number>(), '-notes_canvas': new Map<number, number>() };
+  const labels = new Map<string, number>();
+  const fill_rect = CanvasRenderingContext2D.prototype.fillRect, fill_text = CanvasRenderingContext2D.prototype.fillText;
+  CanvasRenderingContext2D.prototype.fillRect = function (x, y, width, height) {
+    fill_rect.call (this, x, y, width, height);
+    const map = container.contains (this.canvas) && lines[this.canvas.classList[0]];
+    if (map && width === this.lineWidth && height === this.canvas.height && x >= 0 && x < this.canvas.width)
+      map.set (x, Math.min (y, map.get (x) ?? y));
+  };
+  CanvasRenderingContext2D.prototype.fillText = function (text, x, y, ...args) {
+    if (container.contains (this.canvas))
+      labels.set (text, x);
+    fill_text.call (this, text, x, y, ...args);
+  };
+  const dispose = render (() => createComponent (PianoRoll, {
+    clip: { all_notes: [], end_beat: 64 }, style: 'width: 1200px; height: 400px',
+  }), container);
+  const repaint = async (change: () => void) => {
+    lines['-time_canvas'].clear();
+    lines['-notes_canvas'].clear();
+    labels.clear();
+    change();
+    await Dom.ui_next_frame();
+    const ruler = lines['-time_canvas'], xs = [...ruler.keys()].sort ((a, b) => a - b);
+    if (!xs.length || xs.join() !== [...lines['-notes_canvas'].keys()].sort ((a, b) => a - b).join())
+      throw new Error (`ruler and note grid lines differ: ${xs.length}, ${lines['-notes_canvas'].size}`);
+    const height = container.querySelector<HTMLCanvasElement> ('.-time_canvas')!.height;
+    return { ruler, xs, beats: xs.filter (x => ruler.get (x)! <= height / 2), fine: xs.filter (x => ruler.get (x)! > height / 2) };
+  };
+  const zoom = (deltaX: number) => repaint (() => container.firstElementChild!.dispatchEvent (
+    new WheelEvent ('wheel', { ctrlKey: true, deltaX, bubbles: true, cancelable: true })));
+  const menu_click = (uri: string) => repaint (() =>
+    container.querySelector<HTMLButtonElement> (`.-grid-button button[uri="${uri}"]`)!.click());
+  try {
+    await Dom.ui_next_frame();
+    await Dom.ui_next_frame();
+    for (let i = 0; i < 50; i++)
+      await zoom (-120);
+    for (let i = 0; i < 50; i++) {
+      const { ruler, xs } = await zoom (120);
+      const bar_pixels = labels.has ('2') ? labels.get ('2')! - labels.get ('1')! : 3 * (labels.get ('1.2')! - labels.get ('1')!);
+      const bars = xs.filter (x => ruler.get (x) === 0);
+      if (!(bar_pixels > 0) || bars.some ((x, j) => j && Math.abs (x - bars[j - 1] - bar_pixels) > 0.5))
+        throw new Error (`3/8 bars are not every third beat at zoom step ${i}`);
+    }
+    for (let i = 0; i < 20; i++)
+      await zoom (-120);
+    await menu_click ('t3');
+    const { ruler, xs, beats, fine } = await menu_click ('1/8');
+    if (!container.querySelector ('.-grid-button')!.textContent!.startsWith ('1/8T'))
+      throw new Error ('grid button did not show the manual triplet grid');
+    if (beats.length < 4 || ruler.get (beats[0]) !== 0)
+      throw new Error (`manual 1/8T grid lost the first bar or beats: ${beats}`);
+    const beat_pixels = beats[1] - beats[0];
+    for (const x of xs) {
+      const thirds = (x - beats[0]) * 3 / beat_pixels, q = Math.round (thirds);
+      if (Math.abs (thirds - q) > 0.01 || (q % 2 && q % 3))
+        throw new Error (`manual 1/8T line is off the 2/3 beat grid: ${thirds / 3}`);
+    }
+    if (!fine.length)
+      throw new Error ('manual 1/8T grid drew no lines between beats');
+  } finally {
+    dispose();
+    CanvasRenderingContext2D.prototype.fillRect = fill_rect;
+    CanvasRenderingContext2D.prototype.fillText = fill_text;
+    container.remove();
+    Shell.project = project;
     Shell.piano_current (...piano_current);
   }
   return true;

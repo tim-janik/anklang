@@ -115,6 +115,12 @@ const render_piano_roll = (t: any, actions: any[], props: { class?: string; hidd
       <canvas class="-notes_canvas col-start-2 row-start-2" ref={h => t.notes_canvas = h}
               onPointerMove={Util.debounce (t.notes_canvas_pointermove)}
               onPointerDown={t.notes_canvas_pointerdown}></canvas>
+      <div class="-grid-button col-start-1 row-start-3" style="line-height: 1; text-align: center; cursor: pointer"
+           onClick={e => t.gridmenu.popup (e)}
+           onMouseDown={e => t.gridmenu.popup (e)}>
+        {t.grid_label()}
+        <ContextMenu ref={h => { t.gridmenu = h; }} activate={t.setgrid} showicons={true} items={t.grid_items()} />
+      </div>
 
       <div class="col-start-3 row-start-2" style="overflow: hidden scroll; min-width: 17px; background: #000" ref={h => t.vscrollbar = h}>
         <div class="-vextend" style="height: 151vh" ref={h => t.vscrollbar_extend = h}>
@@ -139,6 +145,10 @@ const render_piano_roll = (t: any, actions: any[], props: { class?: string; hidd
 
 // == SCRIPT ==
 const default_note_length = 1 / 4;
+const grid_lengths = [ 0, 2, 1, 1 / 2, 1 / 4, 1 / 8, 1 / 16, 1 / 32, 1 / 64, 1 / 128 ];
+const grid_tuplets: [number, string, string][] = [ [ 2, 'Straight', '' ], [ 3, 'Triplet', 'T' ],
+                                                   [ 5, 'Quintuplet', 'Q' ], [ 7, 'Septuplet', 'S' ] ];
+const length_label = (l: number) => !l ? 'auto' : l >= 1 ? l + '/1' : '1/' + 1 / l;
 
 /** The PianoRoll component allows note editing. */
 export function PianoRoll (props: {
@@ -190,6 +200,23 @@ export function PianoRoll (props: {
   // tool button display state — signal driven, updated by usetool()
   const [tool_icon_, set_tool_icon_] = createSignal ({ ic: '', kbd: '', tip: '' });
   t.tool_icon_ = tool_icon_;
+
+  // grid tuplet and note length, length 0 snaps automatically by zoom level
+  const [grid_, set_grid_] = createSignal ({ tuplet: 2, length: 0 });
+  t.grid_ = grid_;
+  t.grid_label = () => length_label (grid_().length) + grid_tuplets.find (g => g[0] === grid_().tuplet)![2];
+  t.grid_items = () => [
+    { type: 'title', label: 'Tuplet' },
+    ...grid_tuplets.map (([tuplet, label]) => ({ uri: 't' + tuplet, label, icon: grid_().tuplet === tuplet ? '√' : ' ' })),
+    { type: 'title', label: 'Grid' },
+    ...grid_lengths.map (l => ({ uri: length_label (l), label: length_label (l), icon: grid_().length === l ? '√' : ' ' })),
+  ];
+  t.setgrid = (uri: string) => {
+    if (uri[0] === 't')
+      set_grid_ ({ ...grid_(), tuplet: +uri.slice (1) });
+    else
+      set_grid_ ({ ...grid_(), length: grid_lengths.find (l => length_label (l) === uri)! });
+  };
 
   // track repaint dependencies
   // queue_repaint — microtask-batched repaint scheduling
@@ -873,39 +900,27 @@ function paint_timegrid (this: any, canvas: any, with_labels: boolean)
   ctx.lineWidth = th; // line thickness
   ctx.lineCap = 'butt'; // chrome 'butt' has a 0.5 pixel bug, so we use fillRect
 
-  // determine stepping granularity
-  let stepping; // [ beats_per_step, steps_per_mainline, steps_per_midline ]
-  const mingap = th * 17;
-  if (denominator_pixels / 16 >= mingap)
-    stepping = [ 1 / 16, 16, 4 ];
-  else if (denominator_pixels / 4 >= mingap)
-    stepping = [ 1 / 4, 4 * signature[0], 4 ];
-  else if (denominator_pixels >= mingap)
-    stepping = [ 1, signature[0], 0 ];
-  else // just use bars
-    stepping = [ bar_beats, 0, 0 ];
-  this.stepping = stepping;
+  const grid = this.grid_();
+  this.stepping = PianoCtrl.grid_steps (signature, layout.beatscale, th * 17, grid.tuplet, grid.length);
+  const line = this.stepping[1];
 
   // first 2^x aligned bar beat before/at xposition
   const start_bar = barjumps * floor ((lsx + layout.hpad) / (barjumps * bar_pixels));
   const start = start_bar * bar_beats;
 
-  // step through visible beat fractions and draw lines
-  let tx = 0, c = 0, d = 0;
-  const grid_sub2 = stepping[2] ? grid_main : grid_sub;
-  for (let beat = start; tx < canvas.width; beat += stepping[0])
-    {
-      tx = beat * layout.beatscale - lsx;
-      ctx.fillStyle = c ? d ? grid_sub : grid_sub2 : grid_main;
-      const gy = c ? d ? gy3 : gy2 : gy1;
-      ctx.fillRect (tx, gy, th, canvas.height);
-      c += 1;
-      if (c >= stepping[1])
-        c = 0;
-      d += 1;
-      if (d >= stepping[2])
-        d = 0;
-    }
+  // draw grid lines, then beats and bars on top
+  const draw_lines = (step: number, color: string, gy: number) => {
+    ctx.fillStyle = color;
+    for (let i = Math.ceil (start / step), tx = 0; tx < canvas.width; i++)
+      {
+        tx = i * step * layout.beatscale - lsx;
+        ctx.fillRect (tx, gy, th, canvas.height);
+      }
+  };
+  draw_lines (line, grid_sub, line < 1 ? gy3 : gy2);
+  if (line < 1)
+    draw_lines (1, grid_main, gy2);
+  draw_lines (bar_beats, grid_main, gy1);
 
   if (!with_labels)
     return;
@@ -916,8 +931,7 @@ function paint_timegrid (this: any, canvas: any, with_labels: boolean)
     return; // abort paint
   ctx.textAlign = 'left';
   ctx.textBaseline = 'top';
-  c = 0;
-  tx = 0;
+  let c = 0, tx = 0;
   let bar = start_bar;
   for (let beat = start; tx < canvas.width; beat += 1)
     {
