@@ -616,7 +616,7 @@ function notes_canvas_drag_resize (event, MODE)
 
         if (newnote.selected)
           {
-            newnote.length_beats = Math.max (1 / 16, new_duration + this.note_duration_delta[note.id]);
+            newnote.length_beats = Math.max (Math.min (1 / 16, quantization (this.piano_roll)), new_duration + this.note_duration_delta[note.id]);
             if (note.id === this.note_id)
               this.last_note_length = newnote.length_beats;
             changed = true;
