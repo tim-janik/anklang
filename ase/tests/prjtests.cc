@@ -1939,4 +1939,19 @@ plugin_creation()
 }
 TEST_ADD (plugin_creation);
 
+static void
+from_xml_remove_track_after_clip_undo()
+{
+  ProjectP project = project_with_assets ({ "x.ogg" });
+  TrackP track;
+  for (const auto &t : project->all_tracks())
+    if (t->name() == "Assets")
+      track = t;
+  asset_clips (project)[0]->remove_self();
+  project->undo();
+  track->remove_self();
+  project->discard();
+}
+TEST_ADD (from_xml_remove_track_after_clip_undo);
+
 } // Anon
