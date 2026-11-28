@@ -399,6 +399,15 @@ export async function test_pianoroll_grid (): Promise<boolean>
   const moved = clip.all_notes[0];
   if (!near (moved.start_beat, 2 / 3) || !near (moved.length_beats, 1 / 3))
     throw new Error (`triplet quantization failed: ${moved.start_beat}, ${moved.length_beats}`);
+  roll.stepping = PianoCtrl.grid_steps ([4, 4], 320, 17, 3, 1 / 4);
+  let six_steps = 0;
+  for (let i = 0; i < 6; i++)
+    six_steps += 2 / 3;
+  clip.all_notes = [{ ...note, start_beat: six_steps, length_beats: 0.25 }];
+  await press (81, false, true);
+  await press (37, true);
+  if (!near (clip.all_notes[0].length_beats, 2 / 3))
+    throw new Error (`triplet duration lost to rounding: ${clip.all_notes[0].length_beats}`);
 
   const project = Shell.project;
   const piano_current = Shell.piano_current();

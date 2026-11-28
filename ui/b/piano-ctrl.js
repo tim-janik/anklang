@@ -145,7 +145,7 @@ export class PianoCtrl {
       case "Q".charCodeAt (0) + SHIFT: {
 	const quantize_duration = (note) => {
 	  let endbeat = this.quantize (note.start_beat + note.length_beats);
-	  if (endbeat <= note.start_beat)
+	  if (endbeat - note.start_beat < MINBEATS / 2)
 	    endbeat += this.quantization();
 	  return { length_beats: endbeat - note.start_beat };
 	};
@@ -163,7 +163,7 @@ export class PianoCtrl {
 	break; }
       case CTRL + LEFT: case SHIFT + CTRL + LEFT: { // ←←
 	const beatdelta = this.beatdelta (event);
-	const shorten = (duration) => duration - (beatdelta < duration ? beatdelta : 0);
+	const shorten = (duration) => duration - (duration - beatdelta >= MINBEATS / 2 ? beatdelta : 0);
 	const notes_elongate = (clip, allnotes) =>
 	  notes_filter_modify (allnotes,
 			       note => note.selected,
