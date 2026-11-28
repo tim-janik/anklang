@@ -408,6 +408,25 @@ export async function test_pianoroll_grid (): Promise<boolean>
   await press (37, true);
   if (!near (clip.all_notes[0].length_beats, 2 / 3))
     throw new Error (`triplet duration lost to rounding: ${clip.all_notes[0].length_beats}`);
+  roll.stepping = PianoCtrl.grid_steps ([4, 4], 320, 17, 2, 1 / 128);
+  const canvas = document.createElement ('canvas');
+  Object.assign (roll, {
+    pianotool: 'P', notes_canvas: canvas,
+    layout: { DPR: 1, beatscale: 320, beat_from_x: x => x / 320, midinote_from_y: () => note.note_number,
+              xscroll: () => 0, yscroll: () => 0 },
+  });
+  clip.all_notes = [{ ...note, start_beat: 0, length_beats: 0.25 }];
+  const at = (beat: number) => ({
+    target: canvas, offsetX: beat * 320, offsetY: 0, ctrlKey: false, shiftKey: false,
+    preventDefault() {}, stopPropagation() {}, stopImmediatePropagation() {},
+  });
+  const drag = PianoCtrl.notes_canvas_tool_from_hover (roll, at (0.24)).drag_start (roll);
+  drag.drag_event (at (0.24), START);
+  drag.drag_event (at (1 / 32), MOVE);
+  await press (65, true);
+  drag.drag_event (at (1 / 32), STOP);
+  if (!near (clip.all_notes[0].length_beats, 1 / 32))
+    throw new Error (`resize to one 1/128 step failed: ${clip.all_notes[0].length_beats}`);
 
   const project = Shell.project;
   const piano_current = Shell.piano_current();
