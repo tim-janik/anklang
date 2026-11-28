@@ -358,6 +358,8 @@ ProjectImpl::ProjectImpl (const juce::ValueTree &state, const String &dir, bool 
   edit_->visitAllTracksRecursive ([] (te::Track &track) {
     if (track.isAudioTrack() || track.isFolderTrack())
       track.setName (track.getName());
+    if (auto audio_track = dynamic_cast<te::AudioTrack*> (&track))
+      audio_track->getClipSlotList(); // creating CLIPSLOTS during undo frees it, see #158
     return true;
   });
   edit_->getUndoManager().clearUndoHistory();
