@@ -445,8 +445,9 @@ export async function test_pianoroll_grid (): Promise<boolean>
       await zoom (-120);
     for (let i = 0; i < 50; i++) {
       const { ruler, xs } = await zoom (120);
-      const beat_pixels = labels.get ('1.2')! - labels.get ('1')!, bars = xs.filter (x => ruler.get (x) === 0);
-      if (bars.some ((x, j) => j && Math.abs (x - bars[j - 1] - 3 * beat_pixels) > 0.5))
+      const bar_pixels = labels.has ('2') ? labels.get ('2')! - labels.get ('1')! : 3 * (labels.get ('1.2')! - labels.get ('1')!);
+      const bars = xs.filter (x => ruler.get (x) === 0);
+      if (!(bar_pixels > 0) || bars.some ((x, j) => j && Math.abs (x - bars[j - 1] - bar_pixels) > 0.5))
         throw new Error (`3/8 bars are not every third beat at zoom step ${i}`);
     }
     for (let i = 0; i < 20; i++)
