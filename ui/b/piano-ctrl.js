@@ -41,10 +41,27 @@ const SHIFT = 0x1000, CTRL = 0x2000, ALT = 0x4000;
 
 let piano_clipboard = "[]";
 
+/// Return [ snap_beats, line_beats ] for a grid, `length` is a note value like 1/8 or 0 for automatic.
+export function grid_steps (signature, beat_pixels, mingap, tuplet = 2, length = 0)
+{
+  const tuplet_beats = (tuplet < 4 ? 2 : 4) / tuplet; // 3:2, 5:4 and 7:4 tuplets
+  if (!length)
+    {
+      for (const s of [ 1 / 16, 1 / 4, 1 ])
+	if (s * tuplet_beats * beat_pixels >= mingap)
+	  return [ s * tuplet_beats, s * tuplet_beats ];
+      return [ tuplet_beats, signature[0] ];
+    }
+  const snap = length * signature[1] * tuplet_beats;
+  let line = snap;
+  while (line * beat_pixels < mingap)
+    line *= 2;
+  return [ snap, line ];
+}
+
 function quantization (piano_roll)
 {
-  const stepping = piano_roll.stepping ? piano_roll.stepping[0] : 1;
-  return Math.min (stepping, 1);
+  return piano_roll.stepping ? piano_roll.stepping[0] : 1;
 }
 
 function quantize (piano_roll, beat, nearest = true)
