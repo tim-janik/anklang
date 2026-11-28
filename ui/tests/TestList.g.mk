@@ -23,6 +23,7 @@ UI_TEST_LIST := \
   pianoroll_test.test_pianoroll_resize_hover \
   pianoroll_test.test_pianoroll_time_signature \
   pianoroll_test.test_pianoroll_note_colors \
+  pianoroll_test.test_pianoroll_grid \
   positionview_test.test_positionview_values \
   preferencesdialog_test.test_preferencesdialog \
   project_test.test_project_play_toggle \
