@@ -10,6 +10,7 @@
 - Apart from connection setup in `ui/startup.js`, `ui/` talks to the engine only through the classes in `ase/gen/api-jsonipc.g.ts`.
 - UI components get the project from `Shell.project`, not `App.project`.
 - Sources in `devices/` that `devices/Makefile.mk` doesn't build use the removed engine. They wait to be ported. Don't copy from them.
+- Avoid changes in vendored code in general.
 
 ## Project state
 - `ase/` passes Tracktion values to `ase/api.hh` unchanged: same unit, range and type. No clamps, defaults or conversions there; `ui/` decides how to show them.
