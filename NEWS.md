@@ -30,7 +30,7 @@
 * The code base uses C++23, linking uses mold or lld, compiling uses
   precompiled headers and ccache
 * External dependencies are fetched as tarballs instead of git submodules
-* Versions come from annotated git tags, `make dist DIST_VERSION=...` writes them into .version
+* Versions come from annotated git tags, `make dist DIST_VERSION=...` bakes them into version.sh
 * Releases are built with `make distcheck` in the CI Docker image (Debian stable)
 * UI fonts are Inter, Recursive and Monaspace, icons use Nerd Fonts
 * UI got updated to Electron 42

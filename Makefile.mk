@@ -14,8 +14,8 @@ S ::= # Variable containing 1 space
 S +=
 
 # == Version ==
-# Baked .version, else .version as git archive bakes it.
-version_info != grep -xm1 '^v\?[0-9][^$$]*' .version || git archive HEAD .version | tar -xOf -
+# version.sh prints the version and date: baked by make dist or git archive, else from git.
+version_info != bash version.sh
 TAG := $(word 1, $(version_info))
 version_date := $(wordlist 2, 4, $(version_info))
 version = $(patsubst v%,%,$(TAG))
@@ -36,7 +36,7 @@ version-info:
 	@echo version_micro: $(version_micro)
 	@echo version_to_month: "$(version_to_month)"
 ifeq ($(and $(version_micro),$(word 4, $(version_info))),)	# do we have any version?
-$(error Missing version information, need git describe or .version)
+$(error Missing version information, need git describe or version.sh)
 endif
 
 # == User Defaults ==
@@ -380,14 +380,14 @@ dist_exclude := $(strip			\
 	external/minizip-ng/test	\
 	external/minizip-ng/lib		\
 )
-# DIST_VERSION overrides the release version, e.g. a nightly tag plus -g<hash>; dist bakes it into .version.
+# DIST_VERSION overrides the release version, e.g. a nightly tag plus -g<hash>; dist bakes it into version.sh.
 dist: TAGS
 	$(eval TAG := $(or $(DIST_VERSION),$(TAG)))
-	$(eval version_info := $(TAG) $(version_date))
 	$(eval distname := anklang-$(version))
 	$(QECHO) MAKE $(distname).tar.zst
 	$Q git describe --dirty | grep -qve -dirty || echo -e "#\n# $@: WARNING: working tree is dirty\n#"
-	$Q rm -r -f artifacts/ && mkdir -p artifacts/ && echo '$(version_info)' > artifacts/.version
+	$Q rm -r -f artifacts/ && mkdir -p artifacts/ $>/dist/
+	$Q bash version.sh -bake '$(DIST_VERSION)' > $>/dist/version.sh && chmod +x $>/dist/version.sh
 	$Q # Generate ChangeLog with ^^-prefixed records. Tab-indent commit bodies.
 	$Q # Kill trailing whitespaces. Compress multiple newlines.
 	$Q git log --abbrev=13 --date=short --first-parent HEAD	\
@@ -395,7 +395,7 @@ dist: TAGS
 	&& sed 's/^/	/; s/^	^^// ; s/[[:space:]]\+$$// '	-i artifacts/ChangeLog \
 	&& sed '/^\s*$$/{ N; /^\s*\n\s*$$/D }'			-i artifacts/ChangeLog
 	$Q # Generate and compress artifacts/anklang-*.tar.zst
-	$Q git archive --prefix=$(distname)/ --add-file artifacts/ChangeLog --add-file TAGS --add-file artifacts/.version -o artifacts/$(distname).tar HEAD ':!.version'
+	$Q git archive --prefix=$(distname)/ --add-file artifacts/ChangeLog --add-file TAGS --add-file $>/dist/version.sh -o artifacts/$(distname).tar HEAD ':!version.sh'
 	$Q rm -f artifacts/$(distname).tar.zst && zstd --ultra -22 --rm artifacts/$(distname).tar && ls -lh artifacts/$(distname).tar.zst
 	$Q echo "Archive ready: artifacts/$(distname).tar.zst" | sed '1h; 1s/./=/g; 1p; 1x; $$p; $$x'
 CLEANDIRS += artifacts/

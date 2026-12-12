@@ -33,9 +33,9 @@ RUN \
 RUN \
   --mount=type=cache,target=/var/cache/apt : \
   cd /tmp/ \
-  && wget -nv https://github.com/astral-sh/uv/releases/download/0.8.3/uv-i686-unknown-linux-gnu.tar.gz \
-  && tar xvf uv-i686-unknown-linux-gnu.tar.gz -C /usr/local/bin/ --strip-components=1 \
-  && rm uv-i686-unknown-linux-gnu.tar.gz \
+  && wget -nv https://github.com/astral-sh/uv/releases/download/0.13.14/uv-x86_64-unknown-linux-gnu.tar.gz \
+  && tar xvf uv-x86_64-unknown-linux-gnu.tar.gz -C /usr/local/bin/ --strip-components=1 \
+  && rm uv-x86_64-unknown-linux-gnu.tar.gz \
   && wget -nv https://github.com/oven-sh/bun/releases/download/bun-v1.2.19/bun-linux-x64.zip \
   && unzip -j -o bun-linux-x64.zip -d /usr/local/bin/ \
   && rm bun-linux-x64.zip \
