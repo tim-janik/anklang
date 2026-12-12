@@ -43,21 +43,13 @@ jobs:
     - run: make -w install
     - run: make -w installcheck -j`nproc`
     - run: make -w uninstall
-    - run: .github/workflows/release-test.sh
-      if: github.ref_type != 'tag'
 
   Release:
     if: github.ref_type == 'tag'        # constrained by on.push.tags
     needs: [ Build-And-Test ]
-    runs-on: ubuntu-latest
     permissions: { contents: write }    # allow github.token to create a release
-    env:
-      GH_TOKEN: '${{ github.token }}'
-      DOCKER_IMAGE: 'ghcr.io/tim-janik/anklang-ci:ci-latest'
-    steps:
-    - { uses: actions/checkout@v7, with: { fetch-depth: 0, fetch-tags: true } }
-    - run: git fetch --force --tags     # Fix actions/checkout#290
-    - run: .github/workflows/gh-release.sh --docker --upload
+    uses: tim-janik/release-kit/.github/workflows/release.yml@trunk
+    with: { docker-image: 'ghcr.io/tim-janik/anklang-ci:ci-latest' }
 
   Ping-IRC:
     # Announce tag and trunk pushes unless cancelled
