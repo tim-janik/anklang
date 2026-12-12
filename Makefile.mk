@@ -16,9 +16,8 @@ S +=
 # == Version ==
 # version.sh prints the version and date: baked by make dist or git archive, else from git.
 version_info != bash version.sh
-TAG := $(word 1, $(version_info))
+version := $(word 1, $(version_info))
 version_date := $(wordlist 2, 4, $(version_info))
-version = $(patsubst v%,%,$(TAG))
 version_bits	:= $(subst _, , $(subst -, , $(subst ., , $(version))))
 version_major	:= $(word 1, $(version_bits))
 version_minor	:= $(word 2, $(version_bits))
@@ -380,9 +379,9 @@ dist_exclude := $(strip			\
 	external/minizip-ng/test	\
 	external/minizip-ng/lib		\
 )
-# DIST_VERSION overrides the release version, e.g. a nightly tag plus -g<hash>; dist bakes it into version.sh.
+# DIST_VERSION overrides the version, e.g. 0.3.0.nightly2612121200+g54e246a9; dist bakes it into version.sh.
 dist: TAGS
-	$(eval TAG := $(or $(DIST_VERSION),$(TAG)))
+	$(eval version := $(or $(DIST_VERSION),$(version)))
 	$(eval distname := anklang-$(version))
 	$(QECHO) MAKE $(distname).tar.zst
 	$Q git describe --dirty | grep -qve -dirty || echo -e "#\n# $@: WARNING: working tree is dirty\n#"
