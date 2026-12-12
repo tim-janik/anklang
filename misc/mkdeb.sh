@@ -34,7 +34,7 @@ ls -d "$DROOT"/$PKGDIR # check dir
 
 # Meta info
 NAME="anklang"
-VERSION=$(bash version.sh -deb -V)
+VERSION=$(bash version.sh --deb -V)
 GITREF=$(git log -1 --format=%H 2>/dev/null || echo "v$(bash version.sh -V)")
 DUSIZE=$(cd $DROOT && du -k -s .)
 ARCH=$(dpkg --print-architecture)

@@ -386,7 +386,7 @@ dist: TAGS
 	$(QECHO) MAKE $(distname).tar.zst
 	$Q git describe --dirty | grep -qve -dirty || echo -e "#\n# $@: WARNING: working tree is dirty\n#"
 	$Q rm -r -f artifacts/ && mkdir -p artifacts/ $>/dist/
-	$Q bash version.sh -bake '$(DIST_VERSION)' > $>/dist/version.sh && chmod +x $>/dist/version.sh
+	$Q bash version.sh --bake '$(DIST_VERSION)' > $>/dist/version.sh && chmod +x $>/dist/version.sh
 	$Q # Generate ChangeLog with ^^-prefixed records. Tab-indent commit bodies.
 	$Q # Kill trailing whitespaces. Compress multiple newlines.
 	$Q git log --abbrev=13 --date=short --first-parent HEAD	\
