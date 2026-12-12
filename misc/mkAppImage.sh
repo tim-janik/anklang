@@ -9,9 +9,7 @@ ORIG_PWD=$PWD
 
 # paths & options
 BUILDDIR="${BUILDDIR:-out}"
-TAG=$(grep -xm1 '^v\?[0-9][^$]*' .version || git archive HEAD .version | tar -xOf -)
-TAG=${TAG%% *}
-VERSION=${TAG#v}
+VERSION=$(bash version.sh -V)
 APPINST=$BUILDDIR/appinst/		# install dir
 APPBASE=$BUILDDIR/appbase/		# dir for packaging
 APPTOOLS=$BUILDDIR/appimagetools	# AppImage build tools

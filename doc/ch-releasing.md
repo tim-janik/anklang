@@ -1,14 +1,14 @@
 # Releasing
 
 Releases of the Anklang project are hosted on GitHub under [Anklang Releases](https://github.com/tim-janik/anklang/releases/).
-`make dist` writes the version into `.version` of the tarball.
+`make dist` writes the version into `version.sh` of the tarball.
 GitHub "Source code" downloads get it from `git archive` (`export-subst`).
 
 ## Versioning
 
-The version is `git describe` without the leading `v`, for example `0.1.2` or `0.1.2-345-gabc`.
+The version is `git describe` without the leading `v`, for example `0.1.2` or `0.1.2-345+gabc`.
 It uses annotated tags only. Lightweight tags, e.g. nightlies, never show up in it.
-Git tags store release versions. In a checkout, make reads `git describe`. In a tarball, it reads `.version`.
+Git tags store release versions. In a checkout, make reads `git describe`. In a tarball, it reads `version.sh`.
 Run `make version` to print the version and commit date.
 
 ## Release Assets

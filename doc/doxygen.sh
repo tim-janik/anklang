@@ -197,12 +197,8 @@ test -r "$DOXYDIR/trkn/tagfile.xml" &&
 if $WITH_ASE ; then
   rm -rf $DOXYDIR/doxy && mkdir -p $DOXYDIR/doxy
   cp -a ase devices jsonipc $DOXYDIR/doxy/
-  TAG=$(grep -xm1 '^v\?[0-9][^$]*' .version || git archive HEAD .version | tar -xOf -)
-  TAG=${TAG%% *}
-  ASE_VERSION=anklang-${TAG#v}
-  ASE_NAME="${ASE_VERSION%-v*}" && ASE_NAME="${ASE_NAME^}"
   ASE_BRIEF="ASE — Anklang Sound Engine (C++)"
-  run_doxygen +dot +ref +cc "$ASE_NAME" "${ASE_VERSION#*-v}" "$ASE_BRIEF" $DOXYDIR/ase/
+  run_doxygen +dot +ref +cc Anklang "$(bash version.sh -V)" "$ASE_BRIEF" $DOXYDIR/ase/
 fi
 test -r "$DOXYDIR/ase/tagfile.xml" &&
   echo "TAGFILES += \"$DOXYDIR/ase/tagfile.xml=../ase/\"" >> $DOXYDIR/Doxyfile

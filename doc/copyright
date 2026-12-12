@@ -7,7 +7,6 @@ Files:
  **/.git*
  .github/workflows/*.*
  .pre-commit-config.yaml
- .version
  AGENTS.md
  LICENSE
  eslint.config.js
@@ -64,6 +63,7 @@ Files:
  jsonipc/jsonipc.ts
  jsonipc/testjsonipc.cc
  misc/checkcrlist.py
+ version.sh
  x11test/*.json
 Copyright: Copyright (C) 2020-Present The Anklang Project Contributors
 License: Unlicense
