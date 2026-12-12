@@ -16,6 +16,7 @@ permissions: { contents: read }
 jobs:
 
   Build-And-Test:
+    if: github.ref_type != 'tag'        # Release runs distcheck for tags
     runs-on: ubuntu-latest
     container: { image: 'ghcr.io/tim-janik/anklang-ci:ci-latest', options: --user runner }
     env: { CCACHE_DIR: /tmp/ccache, CCACHE_MAXSIZE: 2G } # CCACHE_DIR enables $(CCACHE)
@@ -46,7 +47,6 @@ jobs:
 
   Release:
     if: github.ref_type == 'tag'        # constrained by on.push.tags
-    needs: [ Build-And-Test ]
     permissions: { contents: write }    # allow github.token to create a release
     uses: tim-janik/release-kit/.github/workflows/release.yml@trunk
     with: { docker-image: 'ghcr.io/tim-janik/anklang-ci:ci-latest' }
