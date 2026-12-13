@@ -41,10 +41,27 @@ const SHIFT = 0x1000, CTRL = 0x2000, ALT = 0x4000;
 
 let piano_clipboard = "[]";
 
+/// Return [ snap_beats, line_beats ] for a grid, `length` is a note value like 1/8 or 0 for automatic.
+export function grid_steps (signature, beat_pixels, mingap, tuplet = 2, length = 0)
+{
+  const tuplet_beats = (tuplet < 4 ? 2 : 4) / tuplet; // 3:2, 5:4 and 7:4 tuplets
+  if (!length)
+    {
+      for (const s of [ 1 / 16, 1 / 4, 1 ])
+	if (s * tuplet_beats * beat_pixels >= mingap)
+	  return [ s * tuplet_beats, s * tuplet_beats ];
+      return [ tuplet_beats, signature[0] ];
+    }
+  const snap = length * signature[1] * tuplet_beats;
+  let line = snap;
+  while (line * beat_pixels < mingap)
+    line *= 2;
+  return [ snap, line ];
+}
+
 function quantization (piano_roll)
 {
-  const stepping = piano_roll.stepping ? piano_roll.stepping[0] : 1;
-  return Math.min (stepping, 1);
+  return piano_roll.stepping ? piano_roll.stepping[0] : 1;
 }
 
 function quantize (piano_roll, beat, nearest = true)
@@ -128,7 +145,7 @@ export class PianoCtrl {
       case "Q".charCodeAt (0) + SHIFT: {
 	const quantize_duration = (note) => {
 	  let endbeat = this.quantize (note.start_beat + note.length_beats);
-	  if (endbeat <= note.start_beat)
+	  if (endbeat - note.start_beat < MINBEATS / 2)
 	    endbeat += this.quantization();
 	  return { length_beats: endbeat - note.start_beat };
 	};
@@ -146,7 +163,7 @@ export class PianoCtrl {
 	break; }
       case CTRL + LEFT: case SHIFT + CTRL + LEFT: { // ←←
 	const beatdelta = this.beatdelta (event);
-	const shorten = (duration) => duration - (beatdelta < duration ? beatdelta : 0);
+	const shorten = (duration) => duration - (duration - beatdelta >= MINBEATS / 2 ? beatdelta : 0);
 	const notes_elongate = (clip, allnotes) =>
 	  notes_filter_modify (allnotes,
 			       note => note.selected,
@@ -599,7 +616,7 @@ function notes_canvas_drag_resize (event, MODE)
 
         if (newnote.selected)
           {
-            newnote.length_beats = Math.max (1 / 16, new_duration + this.note_duration_delta[note.id]);
+            newnote.length_beats = Math.max (Math.min (1 / 16, quantization (this.piano_roll)), new_duration + this.note_duration_delta[note.id]);
             if (note.id === this.note_id)
               this.last_note_length = newnote.length_beats;
             changed = true;
