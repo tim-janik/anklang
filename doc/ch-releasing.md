@@ -19,6 +19,6 @@ Building the project from a distribution tarball must work without any Git or Ju
 Producing a distribution tarball depends on Git however, for versioning, ChangeLog and archiving.
 
 The Release job in `.github/workflows/ci.yml` calls the [release-kit](https://github.com/tim-janik/release-kit) Release workflow.
-Its `gh-release.sh` builds the assets with `make distcheck DIST_VERSION=<tag>` and creates the GitHub release.
-For lightweight tags (nightlies, RCs), DIST_VERSION is `<tag>-g<hash>`, because these tags may vanish.
+Its `gh-release.sh` builds the assets with `make distcheck DIST_VERSION=<version>` and creates the GitHub release.
+For lightweight tags (nightlies, RCs), DIST_VERSION is `<version>+g<hash>`, because these tags may vanish.
 The tarball, packages and `SHA256SUMS` end up in `artifacts/`.
