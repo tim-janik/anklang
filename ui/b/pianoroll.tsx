@@ -900,9 +900,8 @@ function paint_timegrid (this: any, canvas: any, with_labels: boolean)
   ctx.lineWidth = th; // line thickness
   ctx.lineCap = 'butt'; // chrome 'butt' has a 0.5 pixel bug, so we use fillRect
 
-  const grid = this.grid_();
-  this.stepping = PianoCtrl.grid_steps (signature, layout.beatscale, th * 17, grid.tuplet, grid.length);
-  const line = this.stepping[1];
+  const grid = this.grid_(), mingap = th * 17;
+  this.stepping = PianoCtrl.grid_steps (signature, layout.beatscale, mingap, grid.tuplet, grid.length);
 
   // first 2^x aligned bar beat before/at xposition
   const start_bar = barjumps * floor ((lsx + layout.hpad) / (barjumps * bar_pixels));
@@ -917,8 +916,8 @@ function paint_timegrid (this: any, canvas: any, with_labels: boolean)
         ctx.fillRect (tx, gy, th, canvas.height);
       }
   };
-  draw_lines (line, grid_sub, line < 1 ? gy3 : gy2);
-  if (line < 1)
+  draw_lines (this.stepping[1], grid_sub, gy3);
+  if (layout.beatscale >= mingap)
     draw_lines (1, grid_main, gy2);
   draw_lines (bar_beats, grid_main, gy1);
 

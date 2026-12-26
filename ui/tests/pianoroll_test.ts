@@ -494,6 +494,10 @@ export async function test_pianoroll_grid (): Promise<boolean>
     }
     if (!fine.length)
       throw new Error ('manual 1/8T grid drew no lines between beats');
+    const quarter = await menu_click ('1/4');
+    if (quarter.beats.length < 4 || !quarter.fine.length ||
+        quarter.beats.some ((x, j) => j && Math.abs (x - quarter.beats[j - 1] - beat_pixels) > 0.5))
+      throw new Error (`manual 1/4T grid hid beat lines: ${quarter.beats}`);
   } finally {
     dispose();
     CanvasRenderingContext2D.prototype.fillRect = fill_rect;
