@@ -33,10 +33,10 @@ RUN \
 RUN \
   --mount=type=cache,target=/var/cache/apt : \
   cd /tmp/ \
-  && wget -nv https://github.com/astral-sh/uv/releases/download/0.13.14/uv-x86_64-unknown-linux-gnu.tar.gz \
+  && wget -nv https://github.com/astral-sh/uv/releases/download/0.14.0/uv-x86_64-unknown-linux-gnu.tar.gz \
   && tar xvf uv-x86_64-unknown-linux-gnu.tar.gz -C /usr/local/bin/ --strip-components=1 \
   && rm uv-x86_64-unknown-linux-gnu.tar.gz \
-  && wget -nv https://github.com/oven-sh/bun/releases/download/bun-v1.2.19/bun-linux-x64.zip \
+  && wget -nv https://github.com/oven-sh/bun/releases/download/bun-v1.5.0/bun-linux-x64.zip \
   && unzip -j -o bun-linux-x64.zip -d /usr/local/bin/ \
   && rm bun-linux-x64.zip \
   && mkdir -p /etc/apt/keyrings \
@@ -65,23 +65,23 @@ RUN \
        --slave   /usr/bin/lldb-server   lldb-server     /usr/bin/lldb-server-21 \
   && apt-get autoremove -y
 
-# Install ccache 4.14.1 for CPU-aware handling of -march=native
+# Install ccache 4.14.4 for CPU-aware handling of -march=native
 RUN \
   cd /tmp/ \
-  && wget -nv https://github.com/ccache/ccache/releases/download/v4.14.1/ccache-4.14.1-linux-x86_64-glibc.tar.gz \
-  && echo '67f8b4cd2620b0d7bc9e834b3baea76bcdca4f2f3f47fe658c343fee58f816fa  ccache-4.14.1-linux-x86_64-glibc.tar.gz' | sha256sum -c - \
-  && tar xf ccache-4.14.1-linux-x86_64-glibc.tar.gz \
-  && ./ccache-4.14.1-linux-x86_64-glibc/install.sh \
-  && rm -r ccache-4.14.1-linux-x86_64-glibc ccache-4.14.1-linux-x86_64-glibc.tar.gz \
+  && wget -nv https://github.com/ccache/ccache/releases/download/v4.14.4/ccache-4.14.4-linux-x86_64-glibc.tar.gz \
+  && echo '239cfd2344a3de92629c7a517fea55f6d81f72bfcfae16075e6415628a57202a  ccache-4.14.4-linux-x86_64-glibc.tar.gz' | sha256sum -c - \
+  && tar xf ccache-4.14.4-linux-x86_64-glibc.tar.gz \
+  && ./ccache-4.14.4-linux-x86_64-glibc/install.sh \
+  && rm -r ccache-4.14.4-linux-x86_64-glibc ccache-4.14.4-linux-x86_64-glibc.tar.gz \
   && ccache --version
 
-# Install mold 3.0.0
+# Install mold 3.1.0
 RUN \
   cd /tmp/ \
-  && wget -nv https://github.com/rui314/mold/releases/download/v3.0.0/mold-3.0.0-x86_64-linux.tar.gz \
-  && echo '6c90d4a474c7c0409dfb575be03a5345878ac14fdba18de8b40fa58c60121189  mold-3.0.0-x86_64-linux.tar.gz' | sha256sum -c - \
-  && tar xf mold-3.0.0-x86_64-linux.tar.gz -C /usr/local/ --strip-components=1 \
-  && rm mold-3.0.0-x86_64-linux.tar.gz \
+  && wget -nv https://github.com/rui314/mold/releases/download/v3.1.0/mold-3.1.0-x86_64-linux.tar.gz \
+  && echo '9254744b9abdc64614d3a1fdd9b651344f5e41d2519e1a17dc41ff65a37bd76d  mold-3.1.0-x86_64-linux.tar.gz' | sha256sum -c - \
+  && tar xf mold-3.1.0-x86_64-linux.tar.gz -C /usr/local/ --strip-components=1 \
+  && rm mold-3.1.0-x86_64-linux.tar.gz \
   && ld.mold --version
 
 # Support 1000:1000 for normal developer setups, and for
